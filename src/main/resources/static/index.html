@@ -1,0 +1,492 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>鉴权系统接口测试</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
+            background: #f0f2f5; color: #333; padding: 24px;
+        }
+        .container { max-width: 1100px; margin: 0 auto; }
+        h1 {
+            text-align: center; font-size: 24px; margin-bottom: 24px; color: #1a1a2e;
+            padding: 16px; background: #fff; border-radius: 8px; box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+        }
+        h1 small { font-size: 14px; color: #999; font-weight: normal; margin-left: 12px; }
+        .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+        @media (max-width: 768px) { .grid { grid-template-columns: 1fr; } }
+        .card {
+            background: #fff; border-radius: 8px; box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+            overflow: hidden; border-top: 3px solid #4a6cf7;
+        }
+        .card.log { border-top-color: #6c757d; grid-column: 1 / -1; }
+        .card-header {
+            padding: 14px 18px; font-size: 15px; font-weight: 600;
+            border-bottom: 1px solid #e9ecef; display: flex; align-items: center; gap: 8px;
+        }
+        .card-header .badge {
+            font-size: 11px; padding: 2px 8px; border-radius: 10px; font-weight: 500;
+        }
+        .badge.get { background: #e7f5ff; color: #1c7ed6; }
+        .badge.post { background: #d3f9d8; color: #2b8a3e; }
+        .badge.delete { background: #ffe0e0; color: #c92a2a; }
+        .card-body { padding: 16px 18px; }
+        .form-row { display: flex; gap: 10px; margin-bottom: 10px; flex-wrap: wrap; }
+        .form-row label { font-size: 13px; color: #555; min-width: 60px; line-height: 34px; }
+        .form-row input {
+            flex: 1; min-width: 140px; padding: 7px 12px; border: 1px solid #d9d9d9;
+            border-radius: 6px; font-size: 13px; outline: none; transition: border 0.2s;
+        }
+        .form-row input:focus { border-color: #4a6cf7; box-shadow: 0 0 0 2px rgba(74,108,247,0.15); }
+        .form-row input:disabled { background: #f5f5f5; cursor: not-allowed; }
+        .btn {
+            padding: 7px 18px; border: none; border-radius: 6px; font-size: 13px; cursor: pointer;
+            font-weight: 500; transition: all 0.2s; white-space: nowrap;
+        }
+        .btn-primary { background: #4a6cf7; color: #fff; }
+        .btn-primary:hover { background: #3b5de7; }
+        .btn-primary:disabled { background: #a0b4f8; cursor: not-allowed; }
+        .btn-danger { background: #fa5252; color: #fff; }
+        .btn-danger:hover { background: #e03131; }
+        .btn-outline { background: #fff; color: #495057; border: 1px solid #d9d9d9; }
+        .btn-outline:hover { border-color: #4a6cf7; color: #4a6cf7; }
+        .btn-sm { padding: 4px 12px; font-size: 12px; }
+        .btn-group { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 10px; }
+        .response-box {
+            margin-top: 10px; padding: 10px 14px; border-radius: 6px; font-size: 13px;
+            line-height: 1.6; white-space: pre-wrap; word-break: break-all;
+            display: none; border: 1px solid #e9ecef;
+        }
+        .response-box.success { display: block; background: #f1f8f4; border-color: #b2dfc5; color: #1e5a3a; }
+        .response-box.error { display: block; background: #fff5f5; border-color: #fcc; color: #a11; }
+        .response-box.info { display: block; background: #f0f4ff; border-color: #b8c9f7; color: #1a3d7c; }
+        .status-dot {
+            display: inline-block; width: 10px; height: 10px; border-radius: 50%;
+            margin-right: 6px; flex-shrink: 0;
+        }
+        .status-dot.online { background: #40c057; }
+        .status-dot.offline { background: #fa5252; }
+        .token-bar {
+            display: flex; align-items: center; gap: 10px; padding: 8px 14px;
+            background: #f8f9fa; border-radius: 6px; font-size: 12px;
+            border: 1px solid #e9ecef; margin-bottom: 12px; flex-wrap: wrap;
+        }
+        .token-bar .token-value {
+            flex: 1; color: #495057; overflow: hidden; text-overflow: ellipsis;
+            white-space: nowrap; min-width: 100px;
+        }
+        .token-bar .label { color: #868e96; font-weight: 500; }
+        #logArea {
+            background: #1a1a2e; color: #e0e0e0; padding: 14px 18px; border-radius: 6px;
+            font-family: "Cascadia Code", "Fira Code", Consolas, monospace;
+            font-size: 13px; line-height: 1.7; max-height: 200px; overflow-y: auto;
+            white-space: pre-wrap; word-break: break-all;
+        }
+        #logArea .log-empty { color: #666; font-style: italic; }
+        .hint { font-size: 12px; color: #868e96; margin-top: 4px; }
+        .steps { font-size: 12px; color: #868e96; margin-top: 8px; padding: 8px; background: #f8f9fa; border-radius: 4px; }
+        .steps strong { color: #495057; }
+    </style>
+</head>
+<body>
+<div class="container">
+    <h1>
+        🔐 鉴权系统接口测试
+        <small>完整功能验证</small>
+    </h1>
+
+    <!-- 全局 Token 状态 -->
+    <div class="card" style="border-top-color: #40c057; margin-bottom: 16px;">
+        <div class="card-header">
+            <span id="authDot" class="status-dot offline"></span>
+            登录状态
+        </div>
+        <div class="card-body">
+            <div class="token-bar">
+                <span class="label">Token:</span>
+                <span class="token-value" id="tokenDisplay">（未登录，无 token）</span>
+                <button class="btn btn-outline btn-sm" onclick="copyToken()" id="copyBtn" disabled>复制</button>
+                <button class="btn btn-outline btn-sm" onclick="clearToken()">清除</button>
+            </div>
+            <div style="font-size:12px; color:#868e96;">
+                ✅ 已登录时可测试受保护接口：<strong>/logout</strong> 和 <strong>/DeleteAcount</strong>
+            </div>
+        </div>
+    </div>
+
+    <div class="grid">
+        <!-- 1. 发送验证码 -->
+        <div class="card">
+            <div class="card-header">
+                <span class="badge get">GET</span> 发送验证码
+                <span style="margin-left:auto;font-size:12px;color:#868e96;">/sendCode</span>
+            </div>
+            <div class="card-body">
+                <div class="form-row">
+                    <label>邮箱</label>
+                    <input type="email" id="codeEmail" placeholder="输入邮箱地址" value="test@example.com">
+                </div>
+                <button class="btn btn-primary" onclick="sendCode()">发送验证码</button>
+                <div class="response-box" id="sendCodeRes"></div>
+                <div class="steps">📌 白名单接口，无需登录</div>
+            </div>
+        </div>
+
+        <!-- 2. 注册 -->
+        <div class="card">
+            <div class="card-header">
+                <span class="badge post">POST</span> 注册
+                <span style="margin-left:auto;font-size:12px;color:#868e96;">/register</span>
+            </div>
+            <div class="card-body">
+                <div class="form-row">
+                    <label>用户名</label>
+                    <input type="text" id="regUsername" placeholder="3-12位字母数字下划线">
+                </div>
+                <div class="form-row">
+                    <label>邮箱</label>
+                    <input type="email" id="regEmail" placeholder="输入邮箱">
+                </div>
+                <div class="form-row">
+                    <label>密码</label>
+                    <input type="password" id="regPassword" placeholder="6-16位字母数字下划线">
+                </div>
+                <div class="form-row">
+                    <label>验证码</label>
+                    <input type="text" id="regCode" placeholder="输入收到的验证码">
+                </div>
+                <button class="btn btn-primary" onclick="register()">注册</button>
+                <div class="response-box" id="registerRes"></div>
+                <div class="steps">📌 白名单接口，无需登录</div>
+            </div>
+        </div>
+
+        <!-- 3. 登录 -->
+        <div class="card">
+            <div class="card-header">
+                <span class="badge post">POST</span> 登录
+                <span style="margin-left:auto;font-size:12px;color:#868e96;">/login</span>
+            </div>
+            <div class="card-body">
+                <div class="form-row">
+                    <label>邮箱</label>
+                    <input type="email" id="loginEmail" placeholder="注册时使用的邮箱">
+                </div>
+                <div class="form-row">
+                    <label>密码</label>
+                    <input type="password" id="loginPassword" placeholder="输入密码">
+                </div>
+                <button class="btn btn-primary" onclick="login()">登录</button>
+                <div class="response-box" id="loginRes"></div>
+                <div class="steps">📌 白名单接口，无需登录</div>
+            </div>
+        </div>
+
+        <!-- 4. 登出 -->
+        <div class="card">
+            <div class="card-header">
+                <span class="badge post">POST</span> 登出
+                <span style="margin-left:auto;font-size:12px;color:#868e96;">/logout</span>
+            </div>
+            <div class="card-body">
+                <div class="form-row">
+                    <label style="min-width:auto;">使用当前 Token 登出</label>
+                </div>
+                <button class="btn btn-danger" onclick="logout()">登出</button>
+                <div class="response-box" id="logoutRes"></div>
+                <div class="steps">🔒 需登录（自动携带 Header）</div>
+            </div>
+        </div>
+
+        <!-- 5. 注销账户 -->
+        <div class="card">
+            <div class="card-header">
+                <span class="badge get">GET</span> 注销账户
+                <span style="margin-left:auto;font-size:12px;color:#868e96;">/DeleteAcount</span>
+            </div>
+            <div class="card-body">
+                <div class="form-row">
+                    <label style="min-width:auto;">⚠️ 永久删除当前账户与所有数据</label>
+                </div>
+                <div class="form-row" style="align-items:center;">
+                    <input type="text" id="confirmDelete" placeholder="输入 DELETE 确认" style="flex:0.4;min-width:100px;">
+                    <button class="btn btn-danger" onclick="deleteAccount()" id="deleteBtn" disabled>确认注销</button>
+                </div>
+                <div class="response-box" id="deleteRes"></div>
+                <div class="steps">🔒 需登录（自动携带 Header）| GET 方法，非 REST 规范但按接口实现</div>
+            </div>
+        </div>
+
+        <!-- 日志 -->
+        <div class="card log">
+            <div class="card-header">
+                请求日志
+                <button class="btn btn-outline btn-sm" onclick="clearLog()" style="margin-left:auto;">清空</button>
+            </div>
+            <div class="card-body" style="padding: 10px 14px;">
+                <div id="logArea"><span class="log-empty">暂无请求日志</span></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // ========== Token 管理 ==========
+    let currentToken = localStorage.getItem('auth_token') || '';
+
+    function updateTokenUI() {
+        const dot = document.getElementById('authDot');
+        const display = document.getElementById('tokenDisplay');
+        const copyBtn = document.getElementById('copyBtn');
+        if (currentToken) {
+            dot.className = 'status-dot online';
+            display.textContent = currentToken.substring(0, 40) + '...';
+            copyBtn.disabled = false;
+        } else {
+            dot.className = 'status-dot offline';
+            display.textContent = '（未登录，无 token）';
+            copyBtn.disabled = true;
+        }
+    }
+
+    function copyToken() {
+        if (currentToken) {
+            navigator.clipboard.writeText(currentToken).then(() => {
+                log('📋 Token 已复制到剪贴板');
+            }).catch(() => {
+                // fallback
+                const ta = document.createElement('textarea');
+                ta.value = currentToken;
+                document.body.appendChild(ta);
+                ta.select();
+                document.execCommand('copy');
+                document.body.removeChild(ta);
+                log('📋 Token 已复制到剪贴板');
+            });
+        }
+    }
+
+    function clearToken() {
+        currentToken = '';
+        localStorage.removeItem('auth_token');
+        updateTokenUI();
+        showResponse('logoutRes', 'Token 已手动清除', 'info');
+        log('🔓 手动清除 Token');
+    }
+
+    function setToken(token) {
+        currentToken = token;
+        localStorage.setItem('auth_token', token);
+        updateTokenUI();
+    }
+
+    // ========== 响应展示 ==========
+    function showResponse(elementId, data, type) {
+        const el = document.getElementById(elementId);
+        el.className = 'response-box ' + type;
+        // 如果 data 是对象，格式化 JSON
+        if (typeof data === 'object') {
+            el.textContent = JSON.stringify(data, null, 2);
+        } else {
+            el.textContent = data;
+        }
+    }
+
+    // ========== 日志 ==========
+    function log(msg) {
+        const area = document.getElementById('logArea');
+        const empty = area.querySelector('.log-empty');
+        if (empty) empty.remove();
+        const now = new Date();
+        const ts = now.toLocaleTimeString('zh-CN', { hour12: false });
+        const line = document.createElement('div');
+        line.textContent = `[${ts}] ${msg}`;
+        area.appendChild(line);
+        area.scrollTop = area.scrollHeight;
+    }
+
+    function clearLog() {
+        const area = document.getElementById('logArea');
+        area.innerHTML = '<span class="log-empty">暂无请求日志</span>';
+    }
+
+    // ========== HTTP 请求封装 ==========
+    async function request(method, url, body) {
+        const headers = { 'Content-Type': 'application/json' };
+        const needAuth = !['/sendCode', '/register', '/login'].includes(url.split('?')[0]);
+        if (needAuth && currentToken) {
+            headers['Authorization'] = 'Bearer ' + currentToken;
+        }
+
+        const options = { method, headers };
+
+        // GET 请求：body 为 null；POST 请求：body 为 JSON 字符串
+        // 特殊：sendCode 是 GET 带 query param，没有 body；/DeleteAcount 是 GET，也没有 body
+        if (body !== undefined && body !== null) {
+            options.body = JSON.stringify(body);
+        }
+
+        log(`➡️ ${method} ${url}` + (needAuth && currentToken ? ' (带 Token)' : ''));
+        if (body) log(`   Body: ${JSON.stringify(body)}`);
+
+        try {
+            const resp = await fetch(url, options);
+            let data;
+            const contentType = resp.headers.get('content-type') || '';
+            if (contentType.includes('application/json')) {
+                data = await resp.json();
+            } else {
+                const text = await resp.text();
+                data = { raw: text, status: resp.status };
+            }
+            const statusInfo = `[${resp.status} ${resp.statusText}]`;
+            log(`⬅️ ${statusInfo} ${JSON.stringify(data)}`);
+
+            // 如果是登录接口成功，自动存储 token
+            if (url === '/login' && resp.ok && data.code === 0 && data.data) {
+                setToken(data.data);
+                log('🔐 Token 已自动存储');
+            }
+
+            return { ok: resp.ok, status: resp.status, data };
+        } catch (err) {
+            log(`❌ 网络错误: ${err.message}`);
+            return { ok: false, status: 0, data: { error: err.message } };
+        }
+    }
+
+    // ========== API 调用 ==========
+
+    async function sendCode() {
+        const email = document.getElementById('codeEmail').value.trim();
+        if (!email) { showResponse('sendCodeRes', '请输入邮箱地址', 'error'); return; }
+        const result = await request('GET', `/sendCode?email=${encodeURIComponent(email)}`);
+        if (result.ok && result.data.code === 0) {
+            showResponse('sendCodeRes', result.data, 'success');
+        } else {
+            showResponse('sendCodeRes', result.data, 'error');
+        }
+    }
+
+    async function register() {
+        const username = document.getElementById('regUsername').value.trim();
+        const email = document.getElementById('regEmail').value.trim();
+        const password = document.getElementById('regPassword').value;
+        const code = document.getElementById('regCode').value.trim();
+
+        if (!username || !email || !password || !code) {
+            showResponse('registerRes', '请填写所有字段', 'error');
+            return;
+        }
+
+        const body = { username, email, password, code };
+        const result = await request('POST', '/register', body);
+        if (result.ok && result.data.code === 0) {
+            showResponse('registerRes', result.data, 'success');
+        } else {
+            showResponse('registerRes', result.data, 'error');
+        }
+    }
+
+    async function login() {
+        const email = document.getElementById('loginEmail').value.trim();
+        const password = document.getElementById('loginPassword').value;
+
+        if (!email || !password) {
+            showResponse('loginRes', '请填写邮箱和密码', 'error');
+            return;
+        }
+
+        const body = { email, password };
+        const result = await request('POST', '/login', body);
+        if (result.ok && result.data.code === 0) {
+            showResponse('loginRes', result.data, 'success');
+            // 自动填充后续测试的邮箱密码（方便连续测试）
+            document.getElementById('loginEmail').value = email;
+            document.getElementById('loginPassword').value = password;
+        } else {
+            showResponse('loginRes', result.data, 'error');
+        }
+    }
+
+    async function logout() {
+        if (!currentToken) {
+            showResponse('logoutRes', '当前无 Token，请先登录', 'error');
+            return;
+        }
+        const result = await request('POST', '/logout');
+        if (result.ok && result.data.code === 0) {
+            showResponse('logoutRes', result.data, 'success');
+            // 登出成功清除 token
+            setToken('');
+            localStorage.removeItem('auth_token');
+            updateTokenUI();
+            log('🔓 Token 已清除');
+        } else {
+            showResponse('logoutRes', result.data, 'error');
+        }
+    }
+
+    // 删除确认输入监听
+    document.getElementById('confirmDelete').addEventListener('input', function() {
+        document.getElementById('deleteBtn').disabled = (this.value !== 'DELETE');
+    });
+
+    async function deleteAccount() {
+        if (!currentToken) {
+            showResponse('deleteRes', '当前无 Token，请先登录', 'error');
+            return;
+        }
+        const confirmed = document.getElementById('confirmDelete').value;
+        if (confirmed !== 'DELETE') {
+            showResponse('deleteRes', '请在确认框中输入 DELETE', 'error');
+            return;
+        }
+
+        if (!confirm('⚠️ 确认要永久注销账户吗？此操作不可撤销！')) {
+            log('❌ 用户取消注销');
+            return;
+        }
+
+        const result = await request('GET', '/DeleteAcount');
+        if (result.ok && result.data.code === 0) {
+            showResponse('deleteRes', result.data, 'success');
+            setToken('');
+            localStorage.removeItem('auth_token');
+            updateTokenUI();
+            document.getElementById('confirmDelete').value = '';
+            document.getElementById('deleteBtn').disabled = true;
+            log('🔓 账户已注销，Token 已清除');
+        } else {
+            showResponse('deleteRes', result.data, 'error');
+        }
+    }
+
+    // ========== 初始化 ==========
+    updateTokenUI();
+    log('🚀 前端测试页面已加载');
+    if (currentToken) {
+        log(`🔐 从本地存储恢复 Token（${currentToken.substring(0, 20)}...）`);
+    } else {
+        log('ℹ️ 请先登录以获取 Token');
+    }
+
+    // 按回车触发操作
+    document.addEventListener('keydown', function(e) {
+        if (e.key === 'Enter') {
+            const tag = e.target.tagName.toLowerCase();
+            if (tag !== 'input' && tag !== 'textarea') return;
+            // 根据当前聚焦的输入框判断意图
+            const id = e.target.id;
+            if (id === 'codeEmail') sendCode();
+            else if (id === 'regUsername' || id === 'regEmail' || id === 'regPassword' || id === 'regCode') register();
+            else if (id === 'loginEmail' || id === 'loginPassword') login();
+            else if (id === 'confirmDelete') deleteAccount();
+        }
+    });
+</script>
+</body>
+</html>

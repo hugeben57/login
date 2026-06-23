@@ -1,0 +1,49 @@
+spring:
+  datasource:
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    url: jdbc:mysql://localhost:3306/music?useUnicode=true&characterEncoding=utf-8&useSSL=false
+    username: root
+    password: ${MYSQL_ROOT_PASSWORD}
+    type: com.alibaba.druid.pool.DruidDataSource
+
+  data:
+    redis:
+      database: 1
+      host: 127.0.0.1
+      port: 6379
+      password: ${REDIS_PASSWORD}
+
+  mail:
+    host: smtp.qq.com
+    username: ${MAIL_USERNAME}
+    password: ${MAIL_PASSWORD}
+    protocol: smtp
+    properties:
+      mail:
+        smtp:
+          auth: true
+          starttls:
+            enable: true
+            required: true
+          ssl:
+            enable: true
+          socketFactory:
+            port: 465
+            class: javax.net.ssl.SSLSocketFactory
+          # 邮件服务超时时间配置
+          connectiontimeout: 5000
+          timeout: 3000
+          writetimeout: 5000
+
+#配置 mybatis-plus
+mybatis-plus:
+  type-aliases-package: cn.edu.seig.pojo # 实体类所在的包，允许用实体类类名作为别名
+
+  configuration:
+    log-impl: org.apache.ibatis.logging.stdout.StdOutImpl # 配置日志
+    map-underscore-to-camel-case: true # 类属性与表字段的驼峰映射
+
+debug: false
+
+
+
